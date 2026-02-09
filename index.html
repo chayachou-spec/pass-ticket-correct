@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>筱臻的優化案例分享 Pass 券</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 50%, #ffecd2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            color: #5a3e36;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.8;
+        }
+
+        .tickets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .ticket {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .ticket:hover:not(.used) {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+        }
+
+        .ticket.used {
+            opacity: 0.6;
+            filter: grayscale(80%);
+        }
+
+        .ticket-corner {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 0 80px 80px 0;
+            border-color: transparent #ff9a76 transparent transparent;
+        }
+
+        .ticket-number {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            z-index: 1;
+        }
+
+        .ticket-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px dashed #ff9a76;
+        }
+
+        .ticket-title {
+            font-size: 1.5rem;
+            color: #ff7043;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .ticket-subtitle {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .ticket-body {
+            margin-bottom: 25px;
+        }
+
+        .ticket-info {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+        }
+
+        .ticket-info-label {
+            font-weight: bold;
+            color: #333;
+            min-width: 100px;
+        }
+
+        .ticket-info-value {
+            color: #555;
+        }
+
+        .owner-name {
+            color: #ff7043;
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .expiry-date {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .rules {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .rules-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .rules ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .rules li {
+            padding: 5px 0;
+            font-size: 0.85rem;
+            color: #666;
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .rules li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #ff7043;
+            font-weight: bold;
+        }
+
+        .use-button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #ff9a76 0%, #ff7043 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+        }
+
+        .use-button:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 112, 67, 0.4);
+        }
+
+        .use-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .used-stamp {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            font-size: 4rem;
+            color: rgba(231, 76, 60, 0.3);
+            font-weight: bold;
+            pointer-events: none;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            border: 8px solid rgba(231, 76, 60, 0.3);
+            padding: 20px 40px;
+            border-radius: 10px;
+        }
+
+        .usage-info {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #ff9a76;
+            position: absolute;
+            animation: confetti-fall 3s linear forwards;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .tickets-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎟️ 優化案例分享大會 Pass 券 🎟️</h1>
+            <p>專屬於筱臻的免分享特權</p>
+        </div>
+
+        <div class="tickets-grid" id="ticketsContainer">
+            <!-- Tickets will be generated here -->
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'xiaozheng_pass_tickets';
+        const OWNER_NAME = '筱臻';
+        const TOTAL_TICKETS = 2;
+        const EXPIRY_DATE = '2026.12.31';
+
+        function initializeTickets() {
+            let tickets = localStorage.getItem(STORAGE_KEY);
+            if (!tickets) {
+                tickets = Array(TOTAL_TICKETS).fill(null).map((_, index) => ({
+                    id: index + 1,
+                    used: false,
+                    usedDate: null
+                }));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+            } else {
+                tickets = JSON.parse(tickets);
+            }
+            return tickets;
+        }
+
+        function renderTickets() {
+            const tickets = initializeTickets();
+            const container = document.getElementById('ticketsContainer');
+            container.innerHTML = '';
+
+            tickets.forEach(ticket => {
+                const ticketEl = document.createElement('div');
+                ticketEl.className = `ticket ${ticket.used ? 'used' : ''}`;
+                ticketEl.innerHTML = `
+                    <div class="ticket-corner"></div>
+                    <div class="ticket-number">#${ticket.id}</div>
+                    ${ticket.used ? '<div class="used-stamp">已使用</div>' : ''}
+                    
+                    <div class="ticket-header">
+                        <div class="ticket-title">優化案例分享 Pass 券</div>
+                        <div class="ticket-subtitle">2026 年度專屬票券</div>
+                    </div>
+
+                    <div class="ticket-body">
+                        <div class="ticket-info">
+                            <span class="ticket-info-label">持票人：</span>
+                            <span class="ticket-info-value owner-name">${OWNER_NAME}</span>
+                        </div>
+                        <div class="ticket-info">
+                            <span class="ticket-info-label">票券編號：</span>
+                            <span class="ticket-info-value">XZ-2026-${String(ticket.id).padStart(3, '0')}</span>
+                        </div>
+                        <div class="ticket-info">
+                            <span class="ticket-info-label">有效期限：</span>
+                            <span class="ticket-info-value expiry-date">${EXPIRY_DATE}</span>
+                        </div>
+                        ${ticket.used ? `
+                        <div class="ticket-info">
+                            <span class="ticket-info-label">使用日期：</span>
+                            <span class="ticket-info-value">${ticket.usedDate}</span>
+                        </div>
+                        ` : ''}
+
+                        <div class="rules">
+                            <div class="rules-title">📋 使用規則</div>
+                            <ul>
+                                <li>此為記名票券，僅限本人使用</li>
+                                <li>每張票券可跳過一次案例分享</li>
+                                <li>使用後立即失效，不可重複使用</li>
+                                <li>2026 年度共發行 2 張</li>
+                                <li>逾期自動失效</li>
+                            </ul>
+                        </div>
+
+                        <button class="use-button" 
+                                onclick="useTicket(${ticket.id})" 
+                                ${ticket.used ? 'disabled' : ''}>
+                            ${ticket.used ? '✓ 已使用' : '🎯 使用此票券'}
+                        </button>
+
+                        ${!ticket.used ? `
+                        <div class="usage-info">
+                            點擊按鈕即可使用此票券跳過一次分享
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(ticketEl);
+            });
+        }
+
+        function useTicket(ticketId) {
+            if (!confirm(`確定要使用票券 #${ticketId} 嗎？\n\n使用後此票券將無法再次使用。`)) {
+                return;
+            }
+
+            let tickets = JSON.parse(localStorage.getItem(STORAGE_KEY));
+            const ticketIndex = tickets.findIndex(t => t.id === ticketId);
+            
+            if (ticketIndex !== -1 && !tickets[ticketIndex].used) {
+                tickets[ticketIndex].used = true;
+                tickets[ticketIndex].usedDate = new Date().toLocaleDateString('zh-TW');
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+                
+                // Show celebration
+                createConfetti();
+                
+                // Re-render tickets
+                setTimeout(() => {
+                    renderTickets();
+                    alert('🎉 票券使用成功！\n\n恭喜你獲得一次跳過分享的機會！');
+                }, 500);
+            }
+        }
+
+        function createConfetti() {
+            const colors = ['#ff9a76', '#ff7043', '#ffb74d', '#ffa726', '#ff8a65'];
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 3000);
+            }
+        }
+
+        // Initialize on load
+        renderTickets();
+    </script>
+</body>
+</html>
